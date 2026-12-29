@@ -1,4 +1,9 @@
-const API_BASE = '/api';
+const rawApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+const API_BASE = rawApiUrl
+  ? rawApiUrl.replace(/\/+$/, '').endsWith('/api')
+    ? rawApiUrl.replace(/\/+$/, '')
+    : `${rawApiUrl.replace(/\/+$/, '')}/api`
+  : '/api';
 
 const TOKEN_KEY = 'cr_auth_token';
 
@@ -30,12 +35,22 @@ export class ApiError extends Error {
 }
 
 async function parseError(res: Response): Promise<ApiError> {
-  try {
-    const data = await res.json();
-    return new ApiError(res.status, data?.message || `Request failed (${res.status})`, data?.errors);
-  } catch {
-    return new ApiError(res.status, `Request failed (${res.status})`);
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    try {
+      const data = await res.json();
+      return new ApiError(res.status, data?.message || `Request failed (${res.status})`, data?.errors);
+    } catch {
+      return new ApiError(res.status, `Request failed (${res.status})`);
+    }
   }
+  if (res.status === 404) {
+    return new ApiError(
+      404,
+      'Backend API endpoint not found (404). Make sure the Express server is running and VITE_API_URL points to your backend if deployed separately.'
+    );
+  }
+  return new ApiError(res.status, `Request failed (${res.status})`);
 }
 
 function buildHeaders(custom?: HeadersInit, isJson = true): Headers {

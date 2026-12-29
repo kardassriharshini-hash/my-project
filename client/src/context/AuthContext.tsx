@@ -29,10 +29,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    // Only skip if neither cookie nor token is likely; always check /auth/me so httpOnly cookie works
-    if (getStoredToken() || true) {
-      void refreshUser();
+    // Only probe /auth/me when a session token exists to avoid noisy 401/404 calls on public login/register pages
+    if (!getStoredToken()) {
+      setUser(null);
+      setLoading(false);
+      return;
     }
+    void refreshUser();
   }, [refreshUser]);
 
   const login = async (email: string, password: string): Promise<User> => {

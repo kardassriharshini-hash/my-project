@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: call-reminder-crm
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server install && npm --prefix client install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: SEED_ADMIN_NAME
+        value: Abhi
+      - key: SEED_ADMIN_EMAIL
+        value: admin@callreminder.com
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
