@@ -1,0 +1,16 @@
+{
+  "name": "CALL REMINDER — Smart Real Estate CRM",
+  "short_name": "CALL REMINDER",
+  "description": "Never Miss a Call. Never Forget a Customer.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f2544",
+  "theme_color": "#0f2544",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

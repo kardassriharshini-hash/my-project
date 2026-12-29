@@ -1,0 +1,276 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  EMPLOYEE
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CustomerPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum CustomerStatus {
+  NEW
+  BUY
+  HOLD
+  NOT_INTERESTED
+  NO_RESPONSE
+  CALLBACK_REQUESTED
+  CONVERTED
+}
+
+enum CallDirection {
+  OUTBOUND
+  INBOUND
+}
+
+enum CallStatus {
+  BUY
+  HOLD
+  NOT_INTERESTED
+  NO_RESPONSE
+  CALLBACK_REQUESTED
+}
+
+enum CallSource {
+  MANUAL
+  TELEPHONY_WEBHOOK
+}
+
+enum ReminderStatus {
+  PENDING
+  COMPLETED
+  OVERDUE
+  RESCHEDULED
+  MISSED
+}
+
+enum AssignmentMethod {
+  MANUAL
+  AUTO
+}
+
+enum NotificationType {
+  REMINDER_APPROACHING
+  REMINDER_DUE
+  REMINDER_OVERDUE
+  CUSTOMER_ASSIGNED
+  REGISTRATION_REQUEST
+  REGISTRATION_APPROVED
+  REGISTRATION_REJECTED
+  SYSTEM
+}
+
+model User {
+  id           String   @id @default(cuid())
+  fullName     String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         UserRole @default(EMPLOYEE)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  employee              Employee?
+  notifications         Notification[]
+  reviewedRegistrations EmployeeRegistration[] @relation("ReviewedByAdmin")
+  assignmentsMade       CustomerAssignment[]   @relation("AssignedByUser")
+  customersCreated      Customer[]             @relation("CreatedByUser")
+
+  @@index([role, isActive])
+  @@index([email])
+}
+
+model Employee {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  employeeCode       String    @unique
+  department         String    @default("Sales")
+  designation        String    @default("Property Advisor")
+  isActive           Boolean   @default(true)
+  lastAutoAssignedAt DateTime?
+  joinedAt           DateTime  @default(now())
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customers       Customer[]
+  calls           CallHistory[]
+  reminders       Reminder[]
+  assignmentsFrom CustomerAssignment[] @relation("AssignmentFrom")
+  assignmentsTo   CustomerAssignment[] @relation("AssignmentTo")
+
+  @@index([isActive, lastAutoAssignedAt])
+  @@index([employeeCode])
+}
+
+model EmployeeRegistration {
+  id              String             @id @default(cuid())
+  fullName        String
+  email           String             @unique
+  phone           String
+  department      String             @default("Sales")
+  designation     String             @default("Property Advisor")
+  passwordHash    String
+  status          RegistrationStatus @default(PENDING)
+  rejectionReason String?
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  reviewedBy User? @relation("ReviewedByAdmin", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+model Customer {
+  id                     String           @id @default(cuid())
+  customerCode           String           @unique
+  fullName               String
+  primaryMobile          String           @unique
+  altMobile              String?
+  interestedPropertyType String?
+  propertyLocation       String?
+  budgetAmount           Float?
+  budgetLabel            String?
+  requirements           String?
+  assignedEmployeeId     String?
+  createdByUserId        String?
+  priority               CustomerPriority @default(MEDIUM)
+  aiScore                Int?
+  aiInterestLevel        String?
+  aiSummary              String?
+  aiLastAnalyzedAt       DateTime?
+  status                 CustomerStatus   @default(NEW)
+  lastContactDate        DateTime?
+  nextFollowUpDate       DateTime?
+  nextFollowUpTime       String?
+  additionalNotes        String?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  assignedEmployee Employee?            @relation(fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  createdByUser    User?                @relation("CreatedByUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  calls            CallHistory[]
+  reminders        Reminder[]
+  assignments      CustomerAssignment[]
+
+  @@index([assignedEmployeeId, status])
+  @@index([status, priority])
+  @@index([nextFollowUpDate])
+  @@index([primaryMobile])
+  @@index([fullName])
+  @@index([propertyLocation])
+  @@index([createdAt])
+}
+
+model CallHistory {
+  id                  String        @id @default(cuid())
+  customerId          String
+  employeeId          String
+  callDate            DateTime
+  callTime            String
+  callDurationSeconds Int?
+  callDirection       CallDirection @default(OUTBOUND)
+  callStatus          CallStatus
+  callNotes           String?
+  source              CallSource    @default(MANUAL)
+  externalCallId      String?       @unique
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, callDate])
+  @@index([employeeId, callDate])
+  @@index([callStatus])
+  @@index([callDate])
+}
+
+model Reminder {
+  id                    String         @id @default(cuid())
+  customerId            String
+  employeeId            String
+  scheduledAt           DateTime
+  scheduledDate         String
+  scheduledTime         String
+  reason                String
+  notes                 String?
+  status                ReminderStatus @default(PENDING)
+  completedAt           DateTime?
+  missedAt              DateTime?
+  rescheduledFromId     String?
+  notifiedApproachingAt DateTime?
+  notifiedDueAt         DateTime?
+  notifiedOverdueAt     DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  customer        Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  employee        Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  rescheduledFrom Reminder?  @relation("ReminderRescheduleChain", fields: [rescheduledFromId], references: [id], onDelete: SetNull)
+  rescheduledTo   Reminder[] @relation("ReminderRescheduleChain")
+
+  @@index([employeeId, status, scheduledAt])
+  @@index([customerId, scheduledAt])
+  @@index([scheduledDate, status])
+  @@index([status, scheduledAt])
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  type       NotificationType
+  title      String
+  message    String
+  linkUrl    String?
+  entityType String?
+  entityId   String?
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@index([createdAt])
+}
+
+model CustomerAssignment {
+  id               String           @id @default(cuid())
+  customerId       String
+  fromEmployeeId   String?
+  toEmployeeId     String
+  assignedByUserId String?
+  method           AssignmentMethod @default(MANUAL)
+  reason           String?
+  assignedAt       DateTime         @default(now())
+
+  customer     Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  fromEmployee Employee? @relation("AssignmentFrom", fields: [fromEmployeeId], references: [id], onDelete: SetNull)
+  toEmployee   Employee  @relation("AssignmentTo", fields: [toEmployeeId], references: [id], onDelete: Cascade)
+  assignedBy   User?     @relation("AssignedByUser", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, assignedAt])
+  @@index([toEmployeeId, assignedAt])
+  @@index([fromEmployeeId])
+}
