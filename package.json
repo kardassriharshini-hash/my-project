@@ -10,11 +10,29 @@
     "build:client": "npm --prefix client run build",
     "build": "npm run build:server && npm run build:client",
     "build:single": "npm run build:client && node scripts/build-single.mjs",
+    "build:vercel": "npm --prefix client run build && node scripts/build-vercel-api.mjs",
     "start:single": "node call-reminder.single.cjs",
     "db:generate": "npm --prefix server run db:generate",
     "db:push": "npm --prefix server run db:push",
     "db:migrate": "npm --prefix server run db:migrate",
     "db:seed": "npm --prefix server run db:seed",
     "start": "npm --prefix server run start"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.2",
+    "xlsx": "^0.18.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "prisma": "^6.6.0"
   }
 }
