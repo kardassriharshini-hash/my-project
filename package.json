@@ -2,6 +2,9 @@
   "name": "call-reminder-crm",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "description": "CALL REMINDER - Smart Real Estate CRM & AI-Powered Follow-up Management System",
   "scripts": {
     "dev:server": "npm --prefix server run dev",
